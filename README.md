@@ -1,6 +1,6 @@
-# SAH Research Repository
+# Quantum Classical Multiplication
 
-Research repository for the SAH project under [umd-quantumquest](https://github.com/umd-quantumquest).
+Research repository for quantum classical multiplication under [umd-quantumquest](https://github.com/umd-quantumquest).
 
 ## Structure
 
