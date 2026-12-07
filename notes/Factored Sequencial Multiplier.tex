@@ -1,0 +1,108 @@
+\documentclass{article}
+\usepackage{listings}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{tikz}
+\usetikzlibrary{quantikz2}
+\usepackage[section]{placeins}
+
+\title{Factored Sequencial Multiplier}
+\author{
+    Sadorra, Benjamin 
+    \and Aubry, Killian 
+    \and Hellerslia, Noah 
+}
+\begin{document}
+\maketitle
+
+\section{Original Definition}
+Let $k$ be a constant $m$ bit multiplier.
+Given an $n$ bit integer, $x$
+we calculate the $n+m$ bit product $y = xk$.
+\begin{lstlisting}[mathescape]
+multiply_k(x):
+    $y=y_{m+n-1}\cdots y_0$ 
+    s = 0
+    for $i = 0,\ldots,n-1$
+        $y_i = (kx_i + s)\pmod{2}$ 
+        $s\,\, = (kx_i +s)\gg 1$
+    return y
+\end{lstlisting}
+
+To represent this as a quantum circuit we sequenceially apply the shift/mod operator for each input bit.
+
+The state $\ket{s}=\ket{s_0}\cdots\ket{s_{m-1}}$ is initialized to $0$.
+We will use $x$ and $y$ to denote input and output bits from the integers $\mathbf x$ and $\mathbf y$.
+Define the $m+1$ qubit unitary, $\Phi_k \ket{x}\ket s = \ket{kx + s}$.
+Then relabel the output $\ket{s^\prime}\ket{y} = \ket{kx + s}$
+This is the transition function.
+
+\begin{figure}[htbp]
+\centering
+\begin{quantikz}
+    \lstick{$\ket{x}$}     & \gate[wires=4]{\Phi_k} &    \rstick{$\ket{s_0^\prime}$}       \\
+    \lstick{$\ket{s_0}$}     &         \setwiretype{n}&&   \rstick{\vdots}                   \\
+    \lstick{\vdots}          & \setwiretype{n}        &\qw   \rstick{$\ket{s_{k-1}^\prime}$}   \\
+    \lstick{$\ket{s_{m-1}}$} &                        &   \rstick{$\ket{y}$}            
+\end{quantikz}
+\caption{The $m+1$ qubit bitslice}
+\end{figure}
+
+To build the multiplier, $n$ of the same transition circuits must be applied in sequence.
+
+\begin{figure}[htbp]
+\centering
+\begin{quantikz}
+    \lstick{$\ket{x_{n-1}}$} &&&&\gate[wires=2]{\Phi_k} &\rstick{$\ket{y_n}\otimes\cdots\otimes\ket{y_{m+n-1}}$}\\
+    \lstick{$\ket{x_{n-2}}$} &&&\gate[wires=2]{\Phi_k}&&\rstick{$\ket{y_{n-1}}$}\\
+    \lstick{\vdots}\setwiretype{n}&&&&&&\rstick{\vdots}\\\
+    \lstick{$\ket{x_1}$}     &&\gate[wires=2]{\Phi_k}&\setwiretype{n}&&\\
+    \lstick{$\ket{x_0}$}      &\gate[wires=2]{\Phi_k}&&&&\rstick{$\ket{y_1}$} \\
+    \lstick{$\ket{\mathbf0}^{\otimes m}$} &&&&&\rstick{$\ket{y_0}$}
+\end{quantikz}
+\caption{$n$ bitslices to complete the multiplication}
+\end{figure}
+Observe that the last bitslice produces the upper $m$ output bits as the output state.
+
+\section{New Circuit Layout}
+
+Suppose that we can factor $k=pq$.
+$p$ and $q$ are $\mu$ and $\nu$ bit ingegers, respectively.
+Additionally, split $\ket s$ into $\ket t$ and $\ket r$ which takt the lengths $\mu$ and $\nu$.
+Then we can define $\Phi_p \ket{x}\ket s = \ket{kx + s}$
+\begin{proof}
+    The proof that the bitslices are equivalent is to be completed (and it may not be true!)
+    But it is clear to see that this construction is simply multiplying by $p$ then $q$ ($k \mathbf x = qp\mathbf x$).
+    The output bits from the $p$ multiplication are imediately fed into the $q$ multiplication as input bits.
+
+    \paragraph{TODO} Direct proof
+    \[
+        (I_\mu\otimes\Phi_q)(\Phi_p\otimes I_\nu)\ket{x}\ket{s}
+        = (I_\mu\otimes\Phi_q)(\Phi_p\otimes I_\nu)\ket{x}\ket{t}\ket{r}
+        = (I_\mu\otimes\Phi_q)\ket{t^\prime}\ket{y}\ket{r}
+        = \ket{t^\prime}\ket{r^\prime}\ket{z}
+        = \ket{s^\prime}\ket{z}
+    \]
+    $z = (qy + r)\%2= (q(px+t)\%2 \ + r)\%2$
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{quantikz}
+    \lstick{$\ket{x}$}           & \gate[wires=2]{\Phi_p} &    &\rstick{$\ket{\mathbf t^\prime}$}       \\
+    \lstick{$\ket{\mathbf t}$}     &  & \gate[wires=2]{\Phi_q}   &\rstick{$\ket{\mathbf r^\prime}$}       \\
+    \lstick{$\ket{\mathbf r}$}     &                            &&\rstick{$\ket{z}$}
+\end{quantikz}
+\caption{New bitslice}
+\end{figure}
+
+The advantage of this circuit is that state immediately becomes available after $\Phi_p$, and the next bitslice can begin.
+I conject that the depth of this bitslice is the sum of the depts of $\Phi_p,\Phi_q$, which may be less than that of $\Phi_{pq}$.
+
+\subsection{Prime factorization}
+This process of dividing the bitslice may be extended to all of $k$'s factors.
+Simply pipe the state though each factor.
+
+It remains open whether the ordering of the factors matters.
+
+\end{document}
